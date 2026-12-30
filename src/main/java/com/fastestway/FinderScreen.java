@@ -36,6 +36,19 @@ final class FinderScreen extends Screen {
     private List<Spot> spots = new ArrayList<>();
     private boolean filling;
 
+    /** Another mod wants to show the way to a place, like Better Chat. */
+    static void open(int[] spot) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.player == null) return;
+        lastDimension = mc.level.dimension().identifier().toString();
+        exact = new Config.Place("", spot[0], spot[1], spot[2], lastDimension);
+        boolean chunks = FastestWay.config.chunks;
+        lastX = Integer.toString(chunks ? exact.chunkX() : exact.x);
+        lastY = chunks ? "" : Integer.toString(exact.y);
+        lastZ = Integer.toString(chunks ? exact.chunkZ() : exact.z);
+        mc.gui.setScreen(new FinderScreen());
+    }
+
     FinderScreen() { super(Component.translatable("fastestway.title")); }
 
     @Override

@@ -29,6 +29,7 @@ public final class FastestWay implements ClientModInitializer {
             Guide.tick(mc);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((connection, mc) -> Guide.now = null);
+        net.fabricmc.loader.api.FabricLoader.getInstance().getObjectShare().put("fastestway:go", (java.util.function.Consumer<int[]>) FinderScreen::open);
         HudElementRegistry.addLast(id("way"), (g, delta) -> Hud.draw(g));
     }
 
