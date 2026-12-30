@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "fastestway",
+  "version": "${version}",
+  "name": "What Is The Fastest Way",
+  "description": "Type coordinates and see the fastest way to get there: sprinting, a boat, a horse, an elytra, a riptide trident or through the Nether.",
+  "authors": [
+    "itzelyar"
+  ],
+  "contact": {
+    "homepage": "https://github.com/itzelyar/what-is-the-fastest-way-",
+    "sources": "https://github.com/itzelyar/what-is-the-fastest-way-"
+  },
+  "license": "MIT",
+  "icon": "assets/fastestway/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.fastestway.FastestWay"
+    ],
+    "modmenu": [
+      "com.fastestway.MenuEntry"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.0",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "modmenu": "*"
+  }
+}
