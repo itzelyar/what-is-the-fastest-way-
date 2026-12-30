@@ -13,6 +13,8 @@ final class Config {
 
     /** The ways that you turned off in the menu. */
     Set<Way> off = EnumSet.noneOf(Way.class);
+    /** You type chunks in the menu, not blocks. */
+    boolean chunks = false;
     boolean line = true;
     boolean walls = false;
     Corner corner = Corner.MIDDLE;
@@ -27,6 +29,8 @@ final class Config {
         int x, z;
         Integer y;
         String dimension = "minecraft:overworld";
+        /** You typed a chunk, so everywhere in this chunk is right. */
+        boolean chunk;
 
         Place() {}
 
@@ -39,6 +43,17 @@ final class Config {
         }
 
         boolean nether() { return this.dimension.equals("minecraft:the_nether"); }
+
+        /** The middle of a chunk. */
+        static Place chunk(int x, int z, String dimension) {
+            Place place = new Place("", x * 16 + 8, null, z * 16 + 8, dimension);
+            place.chunk = true;
+            return place;
+        }
+
+        int chunkX() { return Math.floorDiv(this.x, 16); }
+
+        int chunkZ() { return Math.floorDiv(this.z, 16); }
 
         String spot() { return this.x + " " + (this.y == null ? "" : this.y + " ") + this.z; }
     }

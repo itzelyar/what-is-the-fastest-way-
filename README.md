@@ -7,6 +7,7 @@ A Fabric mod for Minecraft 26.2. You type coordinates, and it tells you the **fa
 Press **N** to open the menu.
 
 - Type X and Z (Y is not needed), or paste something like `100 64 -200`. Or click on one of your saved places, or on the place where you died.
+- **Blocks or chunks**: click on the blue button at the top and you type chunks. The distance is always there in blocks and in chunks.
 - You see all ways with their time, the fastest that you can use now is at the top: walk, sprint, sprint and jump, boat, boat on blue ice, horse, minecart, elytra with rockets, **riptide trident**, strider and **through the Nether**.
 - It looks at your inventory: do you have an elytra and enough rockets, a trident with Riptide, a boat, obsidian? It also knows if it rains and how much water is on the way.
 - You can turn every way on or off with the box next to it.

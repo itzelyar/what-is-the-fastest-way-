@@ -21,6 +21,9 @@ final class FinderScreen extends Screen {
     /** What you typed the last time, it is still there when you open the menu again. */
     private static String lastX = "", lastY = "", lastZ = "", lastDimension = "", lastName = "";
 
+    /** The place that you chose. In chunks the numbers aren't exact, but this is. */
+    private static Config.Place exact;
+
     /** Something you can click on. */
     private record Spot(int x, int y, int w, int h, Consumer<Integer> press) {
         boolean has(double mx, double my) { return mx >= this.x && mx < this.x + this.w && my >= this.y && my < this.y + this.h; }
@@ -51,7 +54,32 @@ final class FinderScreen extends Screen {
         this.name.setMaxLength(24);
         this.addRenderableWidget(this.name);
         this.setInitialFocus(this.x);
+        this.arrange();
         this.calculate();
+    }
+
+    /** For chunks you only need X and Z. Next to them you see which block it is. */
+    private void arrange() {
+        boolean chunks = FastestWay.config.chunks;
+        int step = this.x.getWidth() + 14;
+        this.y.visible = !chunks;
+        this.z.setX(this.x.getX() + step * (chunks ? 1 : 2));
+    }
+
+    /** Blocks or chunks. The place stays the same. */
+    private void units() {
+        Config.Place place = this.target;
+        FastestWay.config.chunks = !FastestWay.config.chunks;
+        FastestWay.save();
+        this.arrange();
+        if (place != null) this.show(place);
+        this.calculate();
+    }
+
+    private void show(Config.Place place) {
+        exact = place;
+        if (FastestWay.config.chunks) this.fill(Integer.toString(place.chunkX()), "", Integer.toString(place.chunkZ()));
+        else this.fill(Integer.toString(place.x), place.y == null ? "" : Integer.toString(place.y), Integer.toString(place.z));
     }
 
     private String here() { return this.minecraft.level.dimension().identifier().toString(); }
@@ -91,7 +119,7 @@ final class FinderScreen extends Screen {
     }
 
     private void choose(Config.Place place) {
-        this.fill(Integer.toString(place.x), place.y == null ? "" : Integer.toString(place.y), Integer.toString(place.z));
+        this.show(place);
         lastDimension = place.dimension;
         lastName = place.name;
         this.scroll = 0;
@@ -113,9 +141,14 @@ final class FinderScreen extends Screen {
         String[] all = numbers(this.x);
         boolean one = all.length > 1; // you type everything in the first box
         Integer px = read(all[0]), py = read(!one ? this.y.getValue().strip() : all.length > 2 ? all[1] : ""), pz = read(!one ? this.z.getValue().strip() : all[Math.min(2, all.length - 1)]);
-        this.target = px == null || pz == null || Math.abs((long) px) > 30_000_000 || Math.abs((long) pz) > 30_000_000 ? null : new Config.Place("", px, py, pz, lastDimension);
+        boolean chunks = FastestWay.config.chunks;
+        int most = chunks ? 1_875_000 : 30_000_000;
+        if (px == null || pz == null || Math.abs((long) px) > most || Math.abs((long) pz) > most) this.target = null;
+        else if (!chunks) this.target = new Config.Place("", px, py, pz, lastDimension);
+        else if (exact != null && !exact.chunk && exact.chunkX() == px && exact.chunkZ() == pz && exact.dimension.equals(lastDimension)) this.target = new Config.Place("", exact.x, exact.y, exact.z, lastDimension);
+        else this.target = Config.Place.chunk(px, pz, lastDimension);
         if (this.target != null) {
-            for (Config.Place place : this.places()) if (place.x == px && place.z == pz && place.dimension.equals(lastDimension)) this.target.name = place.name;
+            for (Config.Place place : this.places()) if (place.x == this.target.x && place.z == this.target.z && place.dimension.equals(lastDimension)) this.target.name = place.name;
             this.routes = Router.routes(this.minecraft, this.target);
         } else this.routes = List.of();
     }
@@ -139,6 +172,7 @@ final class FinderScreen extends Screen {
         List<Config.Place> mine = Config.places(FastestWay.world());
         String name = this.name.getValue().isBlank() ? Component.translatable("fastestway.place", mine.size() + 1).getString() : this.name.getValue().strip();
         Config.Place place = this.target == null ? new Config.Place(name, me.getX(), me.getY(), me.getZ(), this.here()) : new Config.Place(name, this.target.x, this.target.y, this.target.z, this.target.dimension);
+        place.chunk = this.target != null && this.target.chunk;
         mine.add(place);
         FastestWay.savePlaces();
         this.name.setValue("");
@@ -156,7 +190,11 @@ final class FinderScreen extends Screen {
             Guide.now = null;
         });
         g.text(this.font, "X", this.x.getX() - 9, t + 24, GRAY, false);
-        g.text(this.font, "Y", this.y.getX() - 9, t + 24, GRAY, false);
+        boolean chunks = FastestWay.config.chunks;
+        if (!chunks) g.text(this.font, "Y", this.y.getX() - 9, t + 24, GRAY, false);
+        else if (this.target != null) g.text(this.font, this.cut("= " + this.target.x + " " + this.target.z, this.x.getWidth() + 12), this.z.getX() + this.z.getWidth() + 4, t + 24, GREEN, false);
+        this.button(g, r - 124, t + 4, 58, 13, Component.translatable(chunks ? "fastestway.chunks" : "fastestway.blocks"), mouseX, mouseY, chunks ? 0xFF7A5A1E : 0xFF2B4A66, i -> this.units());
+        if (mouseX >= r - 124 && mouseX < r - 66 && mouseY >= t + 4 && mouseY < t + 17) g.setTooltipForNextFrame(this.font, Component.translatable(chunks ? "fastestway.chunks.info" : "fastestway.blocks.info"), mouseX, mouseY);
         g.text(this.font, "Z", this.z.getX() - 9, t + 24, GRAY, false);
         boolean nether = lastDimension.equals("minecraft:the_nether"), other = !nether && !lastDimension.equals("minecraft:overworld");
         this.button(g, r - 86, t + 21, 78, 14, Component.translatable(other ? "fastestway.dimension.other" : nether ? "fastestway.dimension.nether" : "fastestway.dimension.overworld"), mouseX, mouseY, nether ? 0xFF6B2B2B : 0xFF2E5C34, i -> {
@@ -196,7 +234,7 @@ final class FinderScreen extends Screen {
                     FastestWay.savePlaces();
                 }));
             }
-            if (over) g.setTooltipForNextFrame(this.font, Component.literal(place.spot()), mouseX, mouseY);
+            if (over) g.setComponentTooltipForNextFrame(this.font, List.of(Component.literal(place.spot()), Component.translatable("fastestway.chunk", place.chunkX(), place.chunkZ()).withColor(0xFFAAAAAA)), mouseX, mouseY);
             this.spots.add(new Spot(x, top, w, PLACE - 1, button -> this.choose(place)));
         }
         this.button(g, x + 68, bottom - 20, w - 68, 13, Component.translatable("fastestway.save"), mouseX, mouseY, 0xFF2E5C34, button -> this.save());
@@ -204,7 +242,7 @@ final class FinderScreen extends Screen {
 
     private void drawRoutes(GuiGraphicsExtractor g, int x, int y, int right, int bottom, int mouseX, int mouseY) {
         if (this.routes.isEmpty()) {
-            Component text = Component.translatable(this.target == null ? "fastestway.type" : "fastestway.impossible");
+            Component text = Component.translatable(this.target != null ? "fastestway.impossible" : FastestWay.config.chunks ? "fastestway.type_chunks" : "fastestway.type");
             int line = y + 14;
             for (var part : this.font.split(text, right - x)) {
                 g.text(this.font, part, x, line, GRAY, false);
@@ -213,7 +251,7 @@ final class FinderScreen extends Screen {
             return;
         }
         double distance = Math.hypot(this.target.x - this.minecraft.player.getX(), this.target.z - this.minecraft.player.getZ());
-        g.text(this.font, Component.translatable("fastestway.ways", Math.round(distance)), x, y, GRAY, false);
+        g.text(this.font, Component.translatable("fastestway.ways", Router.distance(distance)), x, y, GRAY, false);
         int from = y + 12, rows = (bottom - from) / ROW, last = Math.max(0, this.routes.size() - rows);
         this.scroll = Math.clamp(this.scroll, 0, last);
         for (int i = 0; i < rows && i + this.scroll < this.routes.size(); i++) {

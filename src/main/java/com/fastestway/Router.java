@@ -184,6 +184,12 @@ final class Router {
         return seen == 0 ? 0 : (double) wet / seen;
     }
 
+    /** "1200 blocks (75 chunks)" */
+    static Component distance(double blocks) {
+        double chunks = blocks / 16;
+        return Component.translatable("fastestway.distance", Math.round(blocks), chunks < 10 ? String.format(java.util.Locale.ROOT, "%.1f", chunks) : Long.toString(Math.round(chunks)));
+    }
+
     static String time(double seconds) {
         long all = Math.max(1, Math.round(seconds));
         return all < 3600 ? "%d:%02d".formatted(all / 60, all % 60) : "%d:%02d:%02d".formatted(all / 3600, all / 60 % 60, all % 60);

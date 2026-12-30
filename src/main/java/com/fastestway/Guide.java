@@ -101,7 +101,7 @@ final class Guide {
         BlockPos spot = new BlockPos(x, me.getY(), z), portal = Portals.near(spot, 40);
         if (portal != null && Math.hypot(portal.getX() - x, portal.getZ() - z) < 14) return new Leg(portal, false, false, Component.translatable("fastestway.step.portal"));
         if (Math.hypot(me.getX() - x, me.getZ() - z) < 5) return new Leg(null, false, false, Component.translatable("fastestway.step.build"));
-        return new Leg(spot, true, false, Component.translatable("fastestway.step.nether", x, z));
+        return new Leg(spot, true, false, Component.translatable("fastestway.step.nether", x, z, x >> 4, z >> 4));
     }
 
     private int ground(Level level, int x, int z, int normal) { return level.hasChunk(x >> 4, z >> 4) && !level.dimensionType().hasCeiling() ? level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) : normal; }
@@ -114,7 +114,8 @@ final class Guide {
     }
 
     private boolean arrived(Minecraft mc) {
-        if (!this.leg.last() || this.distance > 3 || this.to.y != null && Math.abs(this.to.y - mc.player.getY()) > 5) return false;
+        boolean inside = this.to.chunk && mc.player.getBlockX() >> 4 == this.to.chunkX() && mc.player.getBlockZ() >> 4 == this.to.chunkZ();
+        if (!this.leg.last() || this.distance > 3 && !inside || this.to.y != null && Math.abs(this.to.y - mc.player.getY()) > 5) return false;
         now = null;
         mc.player.sendOverlayMessage(Component.translatable("fastestway.there").withColor(0xFF7FE05A));
         mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.PLAYER_LEVELUP, 1.4F, 0.5F));
